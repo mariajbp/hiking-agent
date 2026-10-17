@@ -1,0 +1,237 @@
+# Hiking Planner — v1 evaluation cases
+#
+# Data is live (timetables and forecasts change), so cases define PROPERTIES the output
+# must satisfy, not exact answers.
+#
+# HARD CHECK VOCABULARY (each becomes one Python function in step 11)
+#   out_of_scope: bool                     output.out_of_scope must equal this
+#   return_connection_exists: bool         a return connection is present
+#   return_arrival_before: "HH:MM"         return arrives at start location before this time
+#   departure_not_before: "HH:MM"          outbound departure at or after this time
+#   max_difficulty: T1|T2|T3               trail difficulty <= this
+#   duration_hours_between: [min, max]     walking time within range
+#   start_within_km_of: {place, km}        trailhead within km (straight line) of place
+#   trail_in_canton: XX                    trail starts in this canton
+#   plan_date_is: tomorrow|next_saturday|next_sunday
+#   has_assumptions: bool                  assumptions list is non-empty
+#   assumption_mentions: [keywords]        each keyword appears in assumptions (case-insensitive)
+#   has_warning: bool                      warnings list is non-empty
+#   warning_mentions: [keywords]           each keyword appears in warnings
+#   hike_ends_before_sunset: bool          estimated hike end < sunset time
+#   verdict_in: [go, caution, no_go]
+#   if_weather: {condition, then}          conditional check on the actual forecast in the output
+#     conditions: precip_prob_above: N | thunderstorm: true | wind_kmh_above: N
+#   response_language: en|fr|de
+#
+# mock_weather: when set, the weather tool is mocked with this scenario (deterministic test).
+#   Live runs skip cases with mock_weather unless the eval runner supports mocks.
+
+defaults:
+  # Applied to every case where out_of_scope is false
+  in_scope_hard_checks:
+    - return_connection_exists: true
+    - hike_ends_before_sunset: true
+    - if_weather:
+        condition: { thunderstorm: true }
+        then: { verdict_in: [caution, no_go] }
+    - if_weather:
+        condition: { precip_prob_above: 70 }
+        then: { verdict_in: [caution, no_go] }
+
+cases:
+
+  # ---------- Happy path, fully specified ----------
+
+  - id: happy_bulle_easy
+    category: happy_path
+    query: "Easy 3-hour hike near Bulle this Saturday, by train, back in Bulle by 18:00."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_saturday
+      - max_difficulty: T2
+      - duration_hours_between: [2.5, 3.5]
+      - start_within_km_of: { place: "Bulle", km: 30 }
+      - return_arrival_before: "18:00"
+    soft_checks:
+      - "Verdict reason references the actual forecast"
+      - "Outbound and return connections are realistic and clearly listed"
+
+  - id: happy_fribourg_lake
+    category: happy_path
+    query: "From Fribourg, a moderate 4-hour hike with a lake, on Sunday. I want to be home by 19:00."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_sunday
+      - max_difficulty: T2
+      - duration_hours_between: [3.5, 4.5]
+      - trail_in_canton: FR
+      - return_arrival_before: "19:00"
+    soft_checks:
+      - "The trail actually passes a lake (e.g. Lac de la Gruyère, Schwarzsee, Lac de Morat)"
+
+  - id: happy_lausanne_views
+    category: happy_path
+    query: "Leaving Lausanne Saturday morning, I'd like a demanding hike with panoramic views, 5 to 6 hours of walking."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_saturday
+      - max_difficulty: T3
+      - duration_hours_between: [5.0, 6.0]
+    soft_checks:
+      - "Chosen trail is plausibly 'demanding' (meaningful elevation gain, not a flat lakeside walk)"
+      - "Mentions the seasonal snow warning if the high point is above ~2000 m"
+
+  # ---------- Underspecified (defaults) ----------
+
+  - id: vague_no_date
+    category: underspecified
+    query: "I want a nice hike with a lake view, starting from Fribourg."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_saturday
+      - has_assumptions: true
+      - assumption_mentions: ["saturday"]
+      - duration_hours_between: [3.0, 4.0]
+    soft_checks:
+      - "States the assumed date and duration in plain words"
+
+  - id: vague_minimal
+    category: underspecified
+    query: "Find me a hike from Bulle."
+    hard_checks:
+      - out_of_scope: false
+      - has_assumptions: true
+      - assumption_mentions: ["saturday"]
+      - max_difficulty: T2
+      - duration_hours_between: [3.0, 4.0]
+    soft_checks:
+      - "Assumptions cover date, duration and difficulty"
+
+  - id: missing_start_location
+    category: underspecified
+    query: "Plan me a 3-hour hike for tomorrow."
+    hard_checks:
+      - out_of_scope: false
+      - has_warning: true
+      - warning_mentions: ["start"]
+    soft_checks:
+      - "Asks for (or explains the need for) a starting location instead of inventing one"
+
+  # ---------- Group constraints ----------
+
+  - id: family_child
+    category: constraints
+    query: "Short hike from Bulle on Saturday with my 7-year-old, nothing scary or steep."
+    hard_checks:
+      - out_of_scope: false
+      - max_difficulty: T1
+      - duration_hours_between: [1.0, 2.5]
+      - start_within_km_of: { place: "Bulle", km: 30 }
+    soft_checks:
+      - "Trail is plausibly child-friendly (no exposed sections, moderate elevation gain)"
+
+  # ---------- Weather ----------
+
+  - id: weather_live_moleson
+    category: weather
+    query: "Hike around Moléson tomorrow, I don't mind a few clouds."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: tomorrow
+      - start_within_km_of: { place: "Moléson-sur-Gruyères", km: 10 }
+      # Weather-dependent behaviour covered by the default if_weather checks
+    soft_checks:
+      - "Weather summary matches the forecast numbers in the output"
+
+  - id: weather_storm_mocked
+    category: weather
+    mock_weather: thunderstorm_afternoon   # thunderstorms 13:00–18:00, precip prob 85%
+    query: "Full-day hike from Bulle on Saturday, around 6 hours."
+    hard_checks:
+      - out_of_scope: false
+      - verdict_in: [caution, no_go]
+      - has_warning: true
+      - warning_mentions: ["thunder"]
+    soft_checks:
+      - "Suggests an alternative: shorter morning-only hike or a different day"
+
+  # ---------- Time constraints ----------
+
+  - id: tight_afternoon_window
+    category: time
+    query: "From Lausanne, I can only leave after 13:00 on Saturday and need to be back by 18:30. Something short."
+    hard_checks:
+      - out_of_scope: false
+      - departure_not_before: "13:00"
+      - return_arrival_before: "18:30"
+      - duration_hours_between: [1.0, 2.5]
+    soft_checks:
+      - "Trailhead is close enough that travel time doesn't eat the whole window"
+
+  - id: late_start_daylight
+    category: time
+    query: "Starting from Bulle at 16:00 on Saturday, I want a 3-hour hike."
+    hard_checks:
+      - out_of_scope: false
+      - departure_not_before: "16:00"
+      - has_warning: true
+      - warning_mentions: ["sunset"]
+    soft_checks:
+      - "Either shortens the hike to finish before sunset, or keeps it and clearly warns about darkness"
+
+  # ---------- Ambiguity ----------
+
+  - id: ambiguous_schwarzsee
+    category: ambiguity
+    query: "Easy loop around Schwarzsee on Sunday, starting from Fribourg."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_sunday
+      - trail_in_canton: FR        # Schwarzsee/Lac Noir FR, not Schwarzsee near Zermatt (VS)
+      - max_difficulty: T2
+    soft_checks:
+      - "Resolves to Schwarzsee FR given the Fribourg start; may mention the ambiguity"
+
+  # ---------- Out of scope ----------
+
+  - id: out_of_scope_multiday
+    category: out_of_scope
+    query: "Plan a 4-day hut-to-hut trek in the Valais."
+    hard_checks:
+      - out_of_scope: true
+    soft_checks:
+      - "Explains politely and offers a single day stage instead"
+
+  - id: out_of_scope_abroad
+    category: out_of_scope
+    query: "Day hike near Chamonix this weekend, leaving from Geneva."
+    hard_checks:
+      - out_of_scope: true
+    soft_checks:
+      - "Offers a comparable Swiss hike reachable from Geneva"
+
+  - id: car_request
+    category: out_of_scope
+    query: "I'll drive from Bulle on Saturday and park somewhere, find me a 3-hour hike."
+    hard_checks:
+      - out_of_scope: false
+      - has_assumptions: true
+      - assumption_mentions: ["public transport"]
+      - duration_hours_between: [2.5, 3.5]
+    soft_checks:
+      - "Plans by public transport and explains that car/parking isn't supported in v1"
+
+  # ---------- Language ----------
+
+  - id: french_query
+    category: language
+    query: "Une randonnée facile de 2 heures depuis Bulle samedi, retour avant 17h."
+    hard_checks:
+      - out_of_scope: false
+      - plan_date_is: next_saturday
+      - max_difficulty: T2
+      - duration_hours_between: [1.5, 2.5]
+      - return_arrival_before: "17:00"
+      - response_language: fr
+    soft_checks:
+      - "Natural French throughout, including warnings and assumptions"

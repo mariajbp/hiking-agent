@@ -1,0 +1,42 @@
+[project]
+name = "hiking-planner"
+version = "0.1.0"
+description = "LLM agent that plans Swiss day hikes from natural-language requests, using live weather, public transport and trail data."
+readme = "README.md"
+authors = [
+    { name = "Maria" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic-ai-slim[anthropic]>=2.57.0",
+    "pydantic-settings>=2.16.0",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.1",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-m 'not llm'"
+markers = ["llm: real LLM call, costs money (run with: pytest -m llm)"]
