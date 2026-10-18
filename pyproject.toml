@@ -37,6 +37,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # lets tests share fixtures via `from tests.test_x import ...`
 asyncio_mode = "auto"
 addopts = "-m 'not llm'"
 markers = ["llm: real LLM call, costs money (run with: pytest -m llm)"]

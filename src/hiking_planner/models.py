@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from hiking_planner.clients.trails import Trail
-from hiking_planner.clients.transport import Connection
+from hiking_planner.clients.transport import Connection, Station
 from hiking_planner.clients.weather import DayForecast
 
 Difficulty = Literal["T1", "T2", "T3", "T4+"]
@@ -50,6 +50,16 @@ class PlannedTrail(Trail):
         return estimate_difficulty(self.highest_m, self.steepest_pct, self.alpine)
 
 
+class TrailCandidate(PlannedTrail):
+    """A trail with a public transport stop near both ends."""
+
+    start_station: Station
+    end_station: Station
+
+
+Verdict = Literal["go", "caution", "no_go"]
+
+
 class WeatherSummary(BaseModel):
     """Weather over the hiking window only."""
 
@@ -75,6 +85,24 @@ def summarize_weather(forecast: DayForecast, start: datetime, end: datetime) -> 
         max_wind_kmh=max(wind, default=None),
         thunderstorm=any(h.thunderstorm for h in hours),
         sunset=forecast.sunset,
+    )
+
+
+class TrailCheck(BaseModel):
+    """Result of checking one trail on one date: computed in code, read by the LLM."""
+
+    trail: TrailCandidate
+    outbound: Connection | None = None
+    hike_start: datetime | None = None
+    hike_end: datetime | None = None
+    return_trip: Connection | None = None
+    last_viable_return: Connection | None = None
+    weather: WeatherSummary | None = None
+    ends_after_sunset: bool = False
+    snow_risk: bool = False
+    verdict: Verdict | None = None
+    problems: list[str] = Field(
+        default_factory=list, description="Reasons this trail cannot be planned. Empty if it fits."
     )
 
 
@@ -104,7 +132,7 @@ class HikePlan(BaseModel):
         description="Latest connection from the trail end that still meets the return deadline.",
     )
     weather: WeatherSummary | None = None
-    verdict: Literal["go", "caution", "no_go"] | None = Field(
+    verdict: Verdict | None = Field(
         default=None, description="None when no plan could be made (e.g. missing start location)."
     )
     verdict_reason: str | None = Field(

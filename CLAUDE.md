@@ -75,8 +75,10 @@ Evaluation cases (16, property-based checks): `evals/cases.yaml`.
 3. ✅ API clients (notebooks in `notebooks/`, async functions + respx tests)
 4. ✅ Pydantic models (`models.py`): LLM chooses, code computes (walking time, difficulty,
    hike times, weather window); validators enforce safety rules and trigger LLM retries
-5. ⏳ **Agent: deps, system prompt, tools** — next
-6. Reliability: retries and fallbacks
+5. ✅ Agent (`agent.py`, `planning.py`): tools `search_trails`, `check_trail`; output function
+   `final_plan` builds `HikePlan` from stored tool results, so the LLM only chooses and writes
+   text. Verdict computed in code. No real-LLM key yet: runs use `FunctionModel`
+6. ⏳ **Reliability: retries and fallbacks** — next
 7. Tests with respx + TestModel, incl. mocked weather scenarios (`mock_weather` in cases)
 8. Observability: Langfuse (OpenTelemetry) + Sentry
 9. FastAPI `POST /plan`
