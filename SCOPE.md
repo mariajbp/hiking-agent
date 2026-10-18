@@ -74,5 +74,5 @@ records it in `assumptions`. It never asks a clarifying question. (Clarifying qu
 ## Open questions (decide by step 4)
 
 - Where does a hike "end" if the trail end has no stop nearby? (v1: reject such trails)
-- How to estimate walking time: trail data if available, otherwise the Swiss hiking formula
-  from distance and elevation
+- ~~How to estimate walking time~~ Decided: Swiss/DIN 33466 formula from distance and
+  elevation (`models.walking_hours`); the trail data has no time estimate

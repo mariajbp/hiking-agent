@@ -73,8 +73,9 @@ Evaluation cases (16, property-based checks): `evals/cases.yaml`.
 2. ✅ Project setup: uv, deps, config, ruff/pytest/pre-commit, smoke tests, push to
    GitHub. Real-LLM smoke test (`pytest -m llm`) skips until `ANTHROPIC_API_KEY` is in `.env`.
 3. ✅ API clients (notebooks in `notebooks/`, async functions + respx tests)
-4. ⏳ **Pydantic models** (`HikePlan` etc.) — next
-5. Agent: deps, system prompt, tools
+4. ✅ Pydantic models (`models.py`): LLM chooses, code computes (walking time, difficulty,
+   hike times, weather window); validators enforce safety rules and trigger LLM retries
+5. ⏳ **Agent: deps, system prompt, tools** — next
 6. Reliability: retries and fallbacks
 7. Tests with respx + TestModel, incl. mocked weather scenarios (`mock_weather` in cases)
 8. Observability: Langfuse (OpenTelemetry) + Sentry
