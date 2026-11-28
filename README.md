@@ -218,3 +218,8 @@ Full details in [SCOPE.md](SCOPE.md).
 [httpx](https://www.python-httpx.org) · [uv](https://docs.astral.sh/uv/) ·
 [ruff](https://docs.astral.sh/ruff/) · [pytest](https://pytest.org) + respx ·
 Claude (Anthropic) as the default model.
+
+## License
+
+[MIT](LICENSE) for the code. The data comes from the services listed under
+[Data sources](#data-sources) and is subject to their own terms.

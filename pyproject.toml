@@ -3,6 +3,8 @@ name = "hiking-planner"
 version = "0.1.0"
 description = "LLM agent that plans Swiss day hikes from natural-language requests, using live weather, public transport and trail data."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Maria" }
 ]
